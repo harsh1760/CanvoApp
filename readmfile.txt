@@ -1,0 +1,84 @@
+multer is module it is used to upload file 
+
+npm i docx-pdf installs a small Node.js library that can convert .docx files (Word documents) into .pdf files.
+
+File Upload & DOCX to PDF Conversion Flow
+1. Uploading a File
+
+User selects a file in the browser or Postman.
+
+File is sent in a POST request to the server:
+
+/upload → saves the file as-is.
+
+/convertfile → saves the file and converts it to PDF.
+
+2. Multer Middleware
+
+Handles multipart/form-data requests.
+
+Tasks:
+
+Saves the uploaded file to the upload/ folder.
+
+Adds file metadata to req.file for use in route handlers.
+
+Example req.file object:
+
+{
+  "fieldname": "file",
+  "originalname": "document.docx",
+  "encoding": "7bit",
+  "mimetype": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "destination": "/project/upload",
+  "filename": "document.docx",
+  "path": "/project/upload/document.docx",
+  "size": 12345
+}
+
+3. Route Handlers
+/upload
+app.post("/upload", upload.single("myfile"), (req, res) => {
+    res.send(`File uploaded: ${req.file.originalname}`);
+});
+
+
+Reads filename from req.file.
+
+Sends a confirmation back to the client.
+
+/convertfile
+app.post('/convertfile', upload.single('file'), (req, res) => {
+    let outputPath = path.join(__dirname, 'files', `${req.file.originalname}.pdf`);
+    docxtoPDF(req.file.path, outputPath, (err, result) => {
+        if (err) return res.status(500).json({ message: "Error converting docx to pdf" });
+        res.download(outputPath);
+    });
+});
+
+
+Reads the uploaded DOCX file from req.file.path.
+
+Converts it to PDF using docxtoPDF.
+
+Saves the PDF in the files/ folder.
+
+Sends the PDF back to the client.
+
+4. Folder Structure
+project/
+│ app.js
+├─ upload/       <-- uploaded DOCX files
+│      document.docx
+├─ files/        <-- converted PDF files
+│      document.docx.pdf
+
+5. Data Flow Summary
+
+Client → POST request → Server (req)
+
+Multer → saves file in upload/ → attaches metadata to req.file
+
+Route handler → uses req.file → converts to PDF (if needed)
+
+Server → sends response (res.send or res.download) → Client
